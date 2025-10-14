@@ -4,32 +4,259 @@
 
 :root {
   --half-container-padding: calc(var(--container-paddding)/2);
+  --message-bubble-radius: 12px;
+  --message-spacing: 12px;
+  --avatar-size: 32px;
+  --bubble-padding: 12px 16px;
 }
 
+/* 聊天容器 */
 #feed {
   padding: var(--container-paddding) var(--half-container-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--message-spacing);
+  max-height: 70vh;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
 
-  pre {
-    display: grid;
-    overflow-x: auto;
+/* 消息容器 */
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0;
+  animation: messageSlideIn 0.3s ease-out;
+}
 
-    code {
-      padding: var(--half-container-padding) var(--container-paddding); 
-    }
+@keyframes messageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.message {
-  padding: var(--half-container-padding) 0px;
+/* 用户消息（右对齐） */
+.message__user {
+  flex-direction: row-reverse;
 }
 
+.message__user .message__bubble {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border-radius: var(--message-bubble-radius) var(--message-bubble-radius) 4px var(--message-bubble-radius);
+  max-width: 80%;
+  margin-left: auto;
+}
+
+/* AI消息（左对齐） */
+.message__assistant .message__bubble {
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border);
+  border-radius: var(--message-bubble-radius) var(--message-bubble-radius) var(--message-bubble-radius) 4px;
+  max-width: 85%;
+}
+
+/* 消息气泡 */
+.message__bubble {
+  padding: var(--bubble-padding);
+  position: relative;
+  word-wrap: break-word;
+  line-height: 1.4;
+}
+
+/* 消息头部（标题和时间戳） */
+.message__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+.message__user .message__header {
+  justify-content: flex-end;
+}
+
+/* 头像 */
+.message__avatar {
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.message__user .message__avatar {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.message__assistant .message__avatar {
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border);
+}
+
+/* 时间戳 */
+.message__timestamp {
+  font-size: 0.75em;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+/* 消息内容 */
+.message__content {
+  margin: 0;
+}
+
+.message__content h1,
+.message__content h2,
+.message__content h3,
+.message__content h4,
+.message__content h5,
+.message__content h6 {
+  margin: 8px 0 4px 0;
+  font-weight: 600;
+}
+
+.message__content p {
+  margin: 4px 0;
+  line-height: 1.4;
+}
+
+.message__content ul,
+.message__content ol {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.message__content li {
+  margin: 2px 0;
+}
+
+/* 代码块样式 */
+.message__content pre {
+  display: grid;
+  overflow-x: auto;
+  margin: 8px 0;
+  border-radius: 6px;
+  background: var(--vscode-textCodeBlock-background);
+  border: 1px solid var(--vscode-input-border);
+}
+
+.message__content code {
+  padding: 8px 12px;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  background: var(--vscode-textCodeBlock-background);
+  border-radius: 4px;
+}
+
+.message__content pre code {
+  background: transparent;
+  padding: 12px;
+  border-radius: 0;
+}
+
+/* 打字动画 */
+.typing-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.7;
+}
+
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: typingDot 1.4s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes typingDot {
+  0%, 80%, 100% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 输入框样式 */
 #prompt {
   resize: vertical;
   min-height: 45px;
   padding: var(--half-container-padding);
+  border-radius: 8px;
+  border: 1px solid var(--vscode-input-border);
+  transition: border-color 0.2s ease;
 
   &[disabled] {
     color: var(--vscode-disabledForeground);
-    background: transparent;
+    background: var(--vscode-input-background);
+    opacity: 0.6;
   }
+
+  &:focus {
+    border-color: var(--vscode-focusBorder);
+    outline: none;
+  }
+}
+
+/* 发送按钮样式 */
+#chat button[type="submit"] {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  margin-top: 8px;
+}
+
+#chat button[type="submit"]:hover:not([disabled]) {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 模型选择器样式 */
+#models {
+  border-radius: 8px;
+  border: 1px solid var(--vscode-input-border);
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+}
+
+/* 滚动条样式 */
+#feed::-webkit-scrollbar {
+  width: 6px;
+}
+
+#feed::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#feed::-webkit-scrollbar-thumb {
+  background: var(--vscode-scrollbarSlider-background);
+  border-radius: 3px;
+}
+
+#feed::-webkit-scrollbar-thumb:hover {
+  background: var(--vscode-scrollbarSlider-hoverBackground);
 }
