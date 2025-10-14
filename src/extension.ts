@@ -53,17 +53,20 @@ class OllamaChatProvider implements vscode.WebviewViewProvider {
 			</head>
 			<body>
 				<section id="feed">
-					<h3>Hello human! 🤖</h3>
-					<p>I am your privacy-friendly assistant ready to answer all your coding questions! 🙋</p>
-					<p>I rely on Ollama and therefore all the data of our exchanges will stay private 🔐</p>
-					<p>How cool is that?</p>
+					<h3>你好，开发者！👋</h3>
+					<p>我是你的本地 AI 编程助手，随时准备回答你的编程问题！💻</p>
+					<p>我基于 Ollama 运行，所有对话数据都保留在你的本地，完全私密安全！🔒</p>
+					<p>开始我们的编程之旅吧！🚀</p>
 				</section>
 				
 				<form id="chat">
-					<textarea placeholder="Type your message prompt here..." id="prompt" name="prompt"></textarea>
-					<button type="submit">Send</button>
-					<select id="models" name="model">
-						<option> Select Model </option>
+					<textarea placeholder="在这里输入你的问题..." id="prompt" name="prompt"></textarea>
+					<div style="display: flex; gap: 8px; margin-top: 8px;">
+						<button type="submit">发送</button>
+						<button type="button" id="clear-chat">清空聊天</button>
+					</div>
+					<select id="models" name="model" style="margin-top: 8px;">
+						<option> 选择模型 </option>
 					</select>
 				</form>    
 

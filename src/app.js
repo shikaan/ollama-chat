@@ -22,6 +22,7 @@ window.addEventListener('DOMContentLoaded', () => {
   $prompt = document.getElementById('prompt');
   $submit = $chat.querySelector('[type="submit"]');
   $models = document.getElementById('models');
+  const $clearButton = document.getElementById('clear-chat');
 
   // Submit with Ctrl/Cmd+Enter
   $body.addEventListener('keydown', (event) => {
@@ -38,6 +39,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
   $models.addEventListener('change', (e) => {
     state.model = e.target.value;
+  })
+
+  // 清空聊天功能
+  $clearButton.addEventListener('click', () => {
+    clearChat();
   })
 
   getModels();
@@ -87,6 +93,21 @@ function drawFeed() {
 // Clears the chatbox
 function clearPrompt() {
   $prompt.value = '';
+}
+
+// Clears the entire chat history
+function clearChat() {
+  if (confirm('确定要清空所有聊天记录吗？')) {
+    state.messages = [];
+    drawFeed();
+    // 重新显示欢迎消息
+    $feed.innerHTML = `
+      <h3>你好，开发者！👋</h3>
+      <p>我是你的本地 AI 编程助手，随时准备回答你的编程问题！💻</p>
+      <p>我基于 Ollama 运行，所有对话数据都保留在你的本地，完全私密安全！🔒</p>
+      <p>开始我们的编程之旅吧！🚀</p>
+    `;
+  }
 }
 
 // Starts/stops the loading state
