@@ -1,7 +1,7 @@
 const LOCAL_OLLAMA = 'http://127.0.0.1:11434';
 const HISTORY_LENGTH = 100;
-// prevent overdrawing while streaming the content - 增加节流时间减少闪烁
-const throttledDrawFeed = throttle(drawFeed, 200); 
+// prevent overdrawing while streaming the content - 优化节流时间
+const throttledDrawFeed = throttle(drawFeed, 150); 
 
 const state = {
   model: null,
@@ -9,7 +9,8 @@ const state = {
   messages: [],
   compactMode: false,
   connectionStatus: 'connecting',
-  isStreaming: false
+  isStreaming: false,
+  animationFrameId: null
 }
 
 const $body = document.body;
@@ -227,6 +228,18 @@ function scrollToBottom() {
   $feed.scrollTop = $feed.scrollHeight;
 }
 
+// 优化的流式更新函数，使用requestAnimationFrame
+function optimizedDrawFeed() {
+  if (state.animationFrameId) {
+    cancelAnimationFrame(state.animationFrameId);
+  }
+  
+  state.animationFrameId = requestAnimationFrame(() => {
+    drawFeed();
+    state.animationFrameId = null;
+  });
+}
+
 // 显示打字指示器
 function showTypingIndicator() {
   const $message = document.createElement('div');
@@ -429,7 +442,8 @@ async function submit() {
 
       const chunk = JSON.parse(new TextDecoder('utf-8').decode(value));
       responseMessage.content += chunk.message.content;
-      throttledDrawFeed();
+      // 使用优化的更新函数，减少重绘频率
+      optimizedDrawFeed();
     }
     
     // 流式输入完成
