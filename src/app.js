@@ -1,12 +1,21 @@
-const LOCAL_OLLAMA = 'http://127.0.0.1:11434';
+// 从扩展配置中获取设置
+const config = window.extensionConfig || {
+  serverUrl: 'http://127.0.0.1:11434',
+  defaultModel: '',
+  enableLLMStudio: false,
+  llmStudioUrl: 'http://127.0.0.1:8000'
+};
+
 const HISTORY_LENGTH = 100;
 // prevent overdrawing while streaming the content
 const throttledDrawFeed = throttle(drawFeed, 120); 
 
 const state = {
-  model: null,
+  model: config.defaultModel || null,
   models: [],
-  messages: []
+  messages: [],
+  config: config,
+  currentService: 'ollama'
 }
 
 const $body = document.body;
@@ -15,6 +24,7 @@ let $feed;
 let $prompt;
 let $submit;
 let $models;
+let $service;
 
 window.addEventListener('DOMContentLoaded', () => {
   $chat = document.getElementById('chat');
@@ -22,6 +32,7 @@ window.addEventListener('DOMContentLoaded', () => {
   $prompt = document.getElementById('prompt');
   $submit = $chat.querySelector('[type="submit"]');
   $models = document.getElementById('models');
+  $service = document.getElementById('service');
   const $clearButton = document.getElementById('clear-chat');
 
   // Submit with Ctrl/Cmd+Enter
@@ -41,11 +52,19 @@ window.addEventListener('DOMContentLoaded', () => {
     state.model = e.target.value;
   })
 
+  // 服务选择器事件
+  $service.addEventListener('change', (e) => {
+    state.currentService = e.target.value;
+    getModels();
+  })
+
   // 清空聊天功能
   $clearButton.addEventListener('click', () => {
     clearChat();
   })
 
+  // 初始化
+  state.currentService = 'ollama';
   getModels();
 })
 
@@ -143,13 +162,15 @@ async function submit() {
   setLoading(true);
 
   try {
-    const res = await fetch(LOCAL_OLLAMA + `/api/chat`, {
+    const apiUrl = getApiUrl();
+    const requestBody = getRequestBody();
+    
+    const res = await fetch(apiUrl, {
       method: 'POST',
-      body: JSON.stringify({
-        model: state.model,
-        messages: state.messages,
-        stream: true
-      })
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(requestBody)
     })
 
     const reader = res.body.getReader();
@@ -181,13 +202,68 @@ function drawModelPicker() {
   }
 }
 
+// 获取 API URL
+function getApiUrl() {
+  if (state.currentService === 'ollama') {
+    return state.config.serverUrl + `/api/chat`;
+  } else if (state.currentService === 'llmstudio') {
+    return state.config.llmStudioUrl + `/api/v1/chat/completions`;
+  }
+  return state.config.serverUrl + `/api/chat`;
+}
+
+// 获取请求体
+function getRequestBody() {
+  if (state.currentService === 'ollama') {
+    return {
+      model: state.model,
+      messages: state.messages,
+      stream: true
+    };
+  } else if (state.currentService === 'llmstudio') {
+    return {
+      model: state.model,
+      messages: state.messages,
+      stream: true,
+      temperature: 0.7
+    };
+  }
+  return {
+    model: state.model,
+    messages: state.messages,
+    stream: true
+  };
+}
+
 // Retrieves a list of locally isntalled models and updates the state
 async function getModels() {
   setLoading(true)
-  const res = await fetch(LOCAL_OLLAMA + `/api/tags`);
-  const body = await res.json();
-  state.models = body.models.map(m => m.name);
-  state.model = state.model ?? state.models[0];
-  drawModelPicker();
+  
+  let apiUrl;
+  if (state.currentService === 'ollama') {
+    apiUrl = state.config.serverUrl + `/api/tags`;
+  } else if (state.currentService === 'llmstudio') {
+    apiUrl = state.config.llmStudioUrl + `/api/v1/models`;
+  } else {
+    apiUrl = state.config.serverUrl + `/api/tags`;
+  }
+  
+  try {
+    const res = await fetch(apiUrl);
+    const body = await res.json();
+    
+    if (state.currentService === 'ollama') {
+      state.models = body.models.map(m => m.name);
+    } else if (state.currentService === 'llmstudio') {
+      state.models = body.data.map(m => m.id);
+    }
+    
+    state.model = state.model ?? state.models[0];
+    drawModelPicker();
+  } catch (error) {
+    console.error('获取模型列表失败:', error);
+    state.models = [];
+  }
+  
   setLoading(false)
 }
