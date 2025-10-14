@@ -1,14 +1,15 @@
 const LOCAL_OLLAMA = 'http://127.0.0.1:11434';
 const HISTORY_LENGTH = 100;
-// prevent overdrawing while streaming the content
-const throttledDrawFeed = throttle(drawFeed, 120); 
+// prevent overdrawing while streaming the content - 增加节流时间减少闪烁
+const throttledDrawFeed = throttle(drawFeed, 200); 
 
 const state = {
   model: null,
   models: [],
   messages: [],
   compactMode: false,
-  connectionStatus: 'connecting'
+  connectionStatus: 'connecting',
+  isStreaming: false
 }
 
 const $body = document.body;
@@ -135,6 +136,11 @@ function createMessageElement(message) {
   
   if (state.compactMode) {
     $message.classList.add('compact');
+  }
+  
+  // 如果是正在流式输入的消息，添加streaming标记
+  if (state.isStreaming && message.role === 'assistant' && message === state.messages[state.messages.length - 1]) {
+    $message.classList.add('streaming');
   }
   
   // 创建头像
@@ -412,6 +418,7 @@ async function submit() {
       timestamp: Date.now()
     }
     state.messages.push(responseMessage)
+    state.isStreaming = true;
 
     // 隐藏打字指示器
     hideTypingIndicator();
@@ -424,6 +431,9 @@ async function submit() {
       responseMessage.content += chunk.message.content;
       throttledDrawFeed();
     }
+    
+    // 流式输入完成
+    state.isStreaming = false;
   } finally {
     setLoading(false);
   }
