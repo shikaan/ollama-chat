@@ -105,6 +105,30 @@ function drawFeed() {
     $body.innerHTML = marked.parse(message.content, { gfm: false });
     $message.appendChild($title)
     $message.appendChild($body);
+    
+    // 如果是 Higgs Audio 响应且有音频数据，添加播放按钮
+    if (message.role === 'assistant' && message.audioData && state.currentService === 'llmstudio') {
+      const $audioControls = document.createElement('div');
+      $audioControls.style.marginTop = '8px';
+      
+      const $playButton = document.createElement('button');
+      $playButton.textContent = '🔊 播放音频';
+      $playButton.style.padding = '4px 8px';
+      $playButton.style.fontSize = '12px';
+      $playButton.style.borderRadius = '4px';
+      $playButton.style.border = '1px solid var(--vscode-button-border)';
+      $playButton.style.backgroundColor = 'var(--vscode-button-background)';
+      $playButton.style.color = 'var(--vscode-button-foreground)';
+      $playButton.style.cursor = 'pointer';
+      
+      $playButton.addEventListener('click', () => {
+        playCompleteAudio(message.audioData);
+      });
+      
+      $audioControls.appendChild($playButton);
+      $message.appendChild($audioControls);
+    }
+    
     $feed.appendChild($message)
   }
 }
@@ -182,7 +206,24 @@ async function submit() {
       if (done) break;
 
       const chunk = JSON.parse(new TextDecoder('utf-8').decode(value));
-      responseMessage.content += chunk.message.content;
+      
+      if (state.currentService === 'llmstudio') {
+        // Higgs Audio 响应处理
+        if (chunk.choices && chunk.choices[0] && chunk.choices[0].delta) {
+          const delta = chunk.choices[0].delta;
+          if (delta.content) {
+            responseMessage.content += delta.content;
+          }
+          if (delta.audio && delta.audio.data) {
+            // 处理音频数据
+            handleAudioChunk(delta.audio.data);
+          }
+        }
+      } else {
+        // Ollama 响应处理
+        responseMessage.content += chunk.message.content;
+      }
+      
       throttledDrawFeed();
     }
   } finally {
@@ -207,7 +248,7 @@ function getApiUrl() {
   if (state.currentService === 'ollama') {
     return state.config.serverUrl + `/api/chat`;
   } else if (state.currentService === 'llmstudio') {
-    return state.config.llmStudioUrl + `/api/v1/chat/completions`;
+    return state.config.llmStudioUrl + `/v1/chat/completions`;
   }
   return state.config.serverUrl + `/api/chat`;
 }
@@ -221,11 +262,16 @@ function getRequestBody() {
       stream: true
     };
   } else if (state.currentService === 'llmstudio') {
+    // Higgs Audio 使用 OpenAI 兼容的 API
     return {
       model: state.model,
       messages: state.messages,
       stream: true,
-      temperature: 0.7
+      modalities: ["text", "audio"],
+      temperature: 0.7,
+      top_p: 0.95,
+      extra_body: { top_k: 50 },
+      stop: ["<|eot_id|>", "<|end_of_text|>", "<|audio_eos|>"]
     };
   }
   return {
@@ -243,7 +289,7 @@ async function getModels() {
   if (state.currentService === 'ollama') {
     apiUrl = state.config.serverUrl + `/api/tags`;
   } else if (state.currentService === 'llmstudio') {
-    apiUrl = state.config.llmStudioUrl + `/api/v1/models`;
+    apiUrl = state.config.llmStudioUrl + `/v1/models`;
   } else {
     apiUrl = state.config.serverUrl + `/api/tags`;
   }
@@ -266,4 +312,113 @@ async function getModels() {
   }
   
   setLoading(false)
+}
+
+// 音频处理相关变量
+let audioBuffer = [];
+let audioContext = null;
+let audioSource = null;
+
+// 初始化音频上下文
+function initAudioContext() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioContext;
+}
+
+// 处理音频数据块
+function handleAudioChunk(audioDataBase64) {
+  try {
+    // 解码 base64 音频数据
+    const audioData = atob(audioDataBase64);
+    const audioArray = new Uint8Array(audioData.length);
+    for (let i = 0; i < audioData.length; i++) {
+      audioArray[i] = audioData.charCodeAt(i);
+    }
+    
+    // 将音频数据添加到缓冲区
+    audioBuffer.push(audioArray);
+    
+    // 如果缓冲区足够大，播放音频
+    if (audioBuffer.length >= 5) { // 每5个块播放一次
+      playAudioBuffer();
+    }
+  } catch (error) {
+    console.error('处理音频数据失败:', error);
+  }
+}
+
+// 播放音频缓冲区
+function playAudioBuffer() {
+  if (audioBuffer.length === 0) return;
+  
+  try {
+    const context = initAudioContext();
+    
+    // 合并所有音频数据
+    const totalLength = audioBuffer.reduce((sum, chunk) => sum + chunk.length, 0);
+    const combinedBuffer = new Uint8Array(totalLength);
+    let offset = 0;
+    
+    for (const chunk of audioBuffer) {
+      combinedBuffer.set(chunk, offset);
+      offset += chunk.length;
+    }
+    
+    // 清空缓冲区
+    audioBuffer = [];
+    
+    // 将 PCM 数据转换为 AudioBuffer
+    const audioBufferObj = context.createBuffer(1, combinedBuffer.length / 2, 24000); // 24kHz 采样率
+    const channelData = audioBufferObj.getChannelData(0);
+    
+    // 将 16-bit PCM 数据转换为浮点数
+    for (let i = 0; i < combinedBuffer.length; i += 2) {
+      const sample = (combinedBuffer[i] | (combinedBuffer[i + 1] << 8));
+      channelData[i / 2] = sample < 32768 ? sample / 32768 : (sample - 65536) / 32768;
+    }
+    
+    // 播放音频
+    const source = context.createBufferSource();
+    source.buffer = audioBufferObj;
+    source.connect(context.destination);
+    source.start();
+    
+  } catch (error) {
+    console.error('播放音频失败:', error);
+  }
+}
+
+// 播放完整的音频响应
+function playCompleteAudio(audioDataBase64) {
+  try {
+    const context = initAudioContext();
+    
+    // 解码 base64 音频数据
+    const audioData = atob(audioDataBase64);
+    const audioArray = new Uint8Array(audioData.length);
+    for (let i = 0; i < audioData.length; i++) {
+      audioArray[i] = audioData.charCodeAt(i);
+    }
+    
+    // 将 PCM 数据转换为 AudioBuffer
+    const audioBufferObj = context.createBuffer(1, audioArray.length / 2, 24000);
+    const channelData = audioBufferObj.getChannelData(0);
+    
+    // 将 16-bit PCM 数据转换为浮点数
+    for (let i = 0; i < audioArray.length; i += 2) {
+      const sample = (audioArray[i] | (audioArray[i + 1] << 8));
+      channelData[i / 2] = sample < 32768 ? sample / 32768 : (sample - 65536) / 32768;
+    }
+    
+    // 播放音频
+    const source = context.createBufferSource();
+    source.buffer = audioBufferObj;
+    source.connect(context.destination);
+    source.start();
+    
+  } catch (error) {
+    console.error('播放完整音频失败:', error);
+  }
 }

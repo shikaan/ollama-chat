@@ -69,7 +69,7 @@ class OllamaChatProvider implements vscode.WebviewViewProvider {
 				<section id="feed">
 					<h3>你好，开发者！👋</h3>
 					<p>我是你的本地 AI 编程助手，随时准备回答你的编程问题！💻</p>
-					<p>我基于 Ollama 运行，所有对话数据都保留在你的本地，完全私密安全！🔒</p>
+					<p>我支持 Ollama 和 Higgs Audio，所有对话数据都保留在你的本地，完全私密安全！🔒</p>
 					<p>开始我们的编程之旅吧！🚀</p>
 				</section>
 				
