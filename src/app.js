@@ -1,14 +1,17 @@
 const LOCAL_OLLAMA = 'http://127.0.0.1:11434';
 const HISTORY_LENGTH = 100;
-// prevent overdrawing while streaming the content
-const throttledDrawFeed = throttle(drawFeed, 120); 
+// prevent overdrawing while streaming the content - 增加节流时间减少闪烁
+const throttledDrawFeed = throttle(drawFeed, 300);
+// 流式更新当前消息内容，避免重绘整个feed
+const throttledUpdateStreamingMessage = throttle(updateStreamingMessage, 100); 
 
 const state = {
   model: null,
   models: [],
   messages: [],
   compactMode: false,
-  connectionStatus: 'connecting'
+  connectionStatus: 'connecting',
+  currentStreamingMessage: null
 }
 
 const $body = document.body;
@@ -128,13 +131,17 @@ function drawFeed() {
 }
 
 // 创建消息元素
-function createMessageElement(message) {
+function createMessageElement(message, isStreaming = false) {
   const $message = document.createElement('div');
   $message.classList.add("message");
   $message.classList.add(message.role == "user" ? "message__user" : "message__assistant");
   
   if (state.compactMode) {
     $message.classList.add('compact');
+  }
+  
+  if (isStreaming) {
+    $message.classList.add('streaming');
   }
   
   // 创建头像
@@ -219,6 +226,22 @@ function formatTimestamp(timestamp) {
 // 滚动到底部
 function scrollToBottom() {
   $feed.scrollTop = $feed.scrollHeight;
+}
+
+// 更新正在流式输入的消息内容
+function updateStreamingMessage() {
+  if (!state.currentStreamingMessage) return;
+  
+  // 找到当前正在流式输入的消息元素
+  const $streamingMessage = document.querySelector('.message.streaming');
+  if ($streamingMessage) {
+    const $content = $streamingMessage.querySelector('.message__content');
+    if ($content) {
+      // 只更新内容，不重新解析整个消息
+      $content.innerHTML = marked.parse(state.currentStreamingMessage.content, { gfm: false });
+      scrollToBottom();
+    }
+  }
 }
 
 // 显示打字指示器
@@ -412,9 +435,23 @@ async function submit() {
       timestamp: Date.now()
     }
     state.messages.push(responseMessage)
+    state.currentStreamingMessage = responseMessage;
 
-    // 隐藏打字指示器
+    // 隐藏打字指示器并创建流式消息元素
     hideTypingIndicator();
+    
+    // 创建流式消息元素
+    const $streamingMessage = createMessageElement(responseMessage, true);
+    const $lastGroup = $feed.querySelector('.message-group:last-child');
+    if ($lastGroup) {
+      $lastGroup.appendChild($streamingMessage);
+    } else {
+      // 如果没有消息组，创建一个新的
+      const $group = document.createElement('div');
+      $group.classList.add('message-group');
+      $group.appendChild($streamingMessage);
+      $feed.appendChild($group);
+    }
 
     while (true) {
       const { done, value } = await reader.read();
@@ -422,7 +459,15 @@ async function submit() {
 
       const chunk = JSON.parse(new TextDecoder('utf-8').decode(value));
       responseMessage.content += chunk.message.content;
-      throttledDrawFeed();
+      // 使用新的流式更新函数，只更新当前消息内容
+      throttledUpdateStreamingMessage();
+    }
+    
+    // 流式输入完成，移除streaming标记
+    state.currentStreamingMessage = null;
+    const $streamingElement = document.querySelector('.message.streaming');
+    if ($streamingElement) {
+      $streamingElement.classList.remove('streaming');
     }
   } finally {
     setLoading(false);
