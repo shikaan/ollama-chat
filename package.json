@@ -27,6 +27,31 @@
 					"name": "Ollama Chat"
 				}
 			]
+		},
+		"configuration": {
+			"title": "Ollama Chat",
+			"properties": {
+				"ollama-chat.serverUrl": {
+					"type": "string",
+					"default": "http://127.0.0.1:11434",
+					"description": "Ollama 服务器地址"
+				},
+				"ollama-chat.defaultModel": {
+					"type": "string",
+					"default": "",
+					"description": "默认使用的模型"
+				},
+				"ollama-chat.enableLLMStudio": {
+					"type": "boolean",
+					"default": false,
+					"description": "启用 LLM-Studio 集成"
+				},
+				"ollama-chat.llmStudioUrl": {
+					"type": "string",
+					"default": "http://127.0.0.1:8000",
+					"description": "LLM-Studio 服务器地址"
+				}
+			}
 		}
 	},
 	"scripts": {

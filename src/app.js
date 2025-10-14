@@ -1,12 +1,21 @@
-const LOCAL_OLLAMA = 'http://127.0.0.1:11434';
+// 从扩展配置中获取设置
+const config = window.extensionConfig || {
+  serverUrl: 'http://127.0.0.1:11434',
+  defaultModel: '',
+  enableLLMStudio: false,
+  llmStudioUrl: 'http://127.0.0.1:8000'
+};
+
 const HISTORY_LENGTH = 100;
 // prevent overdrawing while streaming the content
 const throttledDrawFeed = throttle(drawFeed, 120); 
 
 const state = {
-  model: null,
+  model: config.defaultModel || null,
   models: [],
-  messages: []
+  messages: [],
+  config: config,
+  currentService: 'ollama'
 }
 
 const $body = document.body;
@@ -15,6 +24,7 @@ let $feed;
 let $prompt;
 let $submit;
 let $models;
+let $service;
 
 window.addEventListener('DOMContentLoaded', () => {
   $chat = document.getElementById('chat');
@@ -22,6 +32,8 @@ window.addEventListener('DOMContentLoaded', () => {
   $prompt = document.getElementById('prompt');
   $submit = $chat.querySelector('[type="submit"]');
   $models = document.getElementById('models');
+  $service = document.getElementById('service');
+  const $clearButton = document.getElementById('clear-chat');
 
   // Submit with Ctrl/Cmd+Enter
   $body.addEventListener('keydown', (event) => {
@@ -40,6 +52,19 @@ window.addEventListener('DOMContentLoaded', () => {
     state.model = e.target.value;
   })
 
+  // 服务选择器事件
+  $service.addEventListener('change', (e) => {
+    state.currentService = e.target.value;
+    getModels();
+  })
+
+  // 清空聊天功能
+  $clearButton.addEventListener('click', () => {
+    clearChat();
+  })
+
+  // 初始化
+  state.currentService = 'ollama';
   getModels();
 })
 
@@ -80,6 +105,30 @@ function drawFeed() {
     $body.innerHTML = marked.parse(message.content, { gfm: false });
     $message.appendChild($title)
     $message.appendChild($body);
+    
+    // 如果是 Higgs Audio 响应且有音频数据，添加播放按钮
+    if (message.role === 'assistant' && message.audioData && state.currentService === 'llmstudio') {
+      const $audioControls = document.createElement('div');
+      $audioControls.style.marginTop = '8px';
+      
+      const $playButton = document.createElement('button');
+      $playButton.textContent = '🔊 播放音频';
+      $playButton.style.padding = '4px 8px';
+      $playButton.style.fontSize = '12px';
+      $playButton.style.borderRadius = '4px';
+      $playButton.style.border = '1px solid var(--vscode-button-border)';
+      $playButton.style.backgroundColor = 'var(--vscode-button-background)';
+      $playButton.style.color = 'var(--vscode-button-foreground)';
+      $playButton.style.cursor = 'pointer';
+      
+      $playButton.addEventListener('click', () => {
+        playCompleteAudio(message.audioData);
+      });
+      
+      $audioControls.appendChild($playButton);
+      $message.appendChild($audioControls);
+    }
+    
     $feed.appendChild($message)
   }
 }
@@ -87,6 +136,21 @@ function drawFeed() {
 // Clears the chatbox
 function clearPrompt() {
   $prompt.value = '';
+}
+
+// Clears the entire chat history
+function clearChat() {
+  if (confirm('确定要清空所有聊天记录吗？')) {
+    state.messages = [];
+    drawFeed();
+    // 重新显示欢迎消息
+    $feed.innerHTML = `
+      <h3>你好，开发者！👋</h3>
+      <p>我是你的本地 AI 编程助手，随时准备回答你的编程问题！💻</p>
+      <p>我基于 Ollama 运行，所有对话数据都保留在你的本地，完全私密安全！🔒</p>
+      <p>开始我们的编程之旅吧！🚀</p>
+    `;
+  }
 }
 
 // Starts/stops the loading state
@@ -122,13 +186,15 @@ async function submit() {
   setLoading(true);
 
   try {
-    const res = await fetch(LOCAL_OLLAMA + `/api/chat`, {
+    const apiUrl = getApiUrl();
+    const requestBody = getRequestBody();
+    
+    const res = await fetch(apiUrl, {
       method: 'POST',
-      body: JSON.stringify({
-        model: state.model,
-        messages: state.messages,
-        stream: true
-      })
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(requestBody)
     })
 
     const reader = res.body.getReader();
@@ -140,7 +206,24 @@ async function submit() {
       if (done) break;
 
       const chunk = JSON.parse(new TextDecoder('utf-8').decode(value));
-      responseMessage.content += chunk.message.content;
+      
+      if (state.currentService === 'llmstudio') {
+        // Higgs Audio 响应处理
+        if (chunk.choices && chunk.choices[0] && chunk.choices[0].delta) {
+          const delta = chunk.choices[0].delta;
+          if (delta.content) {
+            responseMessage.content += delta.content;
+          }
+          if (delta.audio && delta.audio.data) {
+            // 处理音频数据
+            handleAudioChunk(delta.audio.data);
+          }
+        }
+      } else {
+        // Ollama 响应处理
+        responseMessage.content += chunk.message.content;
+      }
+      
       throttledDrawFeed();
     }
   } finally {
@@ -160,13 +243,182 @@ function drawModelPicker() {
   }
 }
 
+// 获取 API URL
+function getApiUrl() {
+  if (state.currentService === 'ollama') {
+    return state.config.serverUrl + `/api/chat`;
+  } else if (state.currentService === 'llmstudio') {
+    return state.config.llmStudioUrl + `/v1/chat/completions`;
+  }
+  return state.config.serverUrl + `/api/chat`;
+}
+
+// 获取请求体
+function getRequestBody() {
+  if (state.currentService === 'ollama') {
+    return {
+      model: state.model,
+      messages: state.messages,
+      stream: true
+    };
+  } else if (state.currentService === 'llmstudio') {
+    // Higgs Audio 使用 OpenAI 兼容的 API
+    return {
+      model: state.model,
+      messages: state.messages,
+      stream: true,
+      modalities: ["text", "audio"],
+      temperature: 0.7,
+      top_p: 0.95,
+      extra_body: { top_k: 50 },
+      stop: ["<|eot_id|>", "<|end_of_text|>", "<|audio_eos|>"]
+    };
+  }
+  return {
+    model: state.model,
+    messages: state.messages,
+    stream: true
+  };
+}
+
 // Retrieves a list of locally isntalled models and updates the state
 async function getModels() {
   setLoading(true)
-  const res = await fetch(LOCAL_OLLAMA + `/api/tags`);
-  const body = await res.json();
-  state.models = body.models.map(m => m.name);
-  state.model = state.model ?? state.models[0];
-  drawModelPicker();
+  
+  let apiUrl;
+  if (state.currentService === 'ollama') {
+    apiUrl = state.config.serverUrl + `/api/tags`;
+  } else if (state.currentService === 'llmstudio') {
+    apiUrl = state.config.llmStudioUrl + `/v1/models`;
+  } else {
+    apiUrl = state.config.serverUrl + `/api/tags`;
+  }
+  
+  try {
+    const res = await fetch(apiUrl);
+    const body = await res.json();
+    
+    if (state.currentService === 'ollama') {
+      state.models = body.models.map(m => m.name);
+    } else if (state.currentService === 'llmstudio') {
+      state.models = body.data.map(m => m.id);
+    }
+    
+    state.model = state.model ?? state.models[0];
+    drawModelPicker();
+  } catch (error) {
+    console.error('获取模型列表失败:', error);
+    state.models = [];
+  }
+  
   setLoading(false)
+}
+
+// 音频处理相关变量
+let audioBuffer = [];
+let audioContext = null;
+let audioSource = null;
+
+// 初始化音频上下文
+function initAudioContext() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioContext;
+}
+
+// 处理音频数据块
+function handleAudioChunk(audioDataBase64) {
+  try {
+    // 解码 base64 音频数据
+    const audioData = atob(audioDataBase64);
+    const audioArray = new Uint8Array(audioData.length);
+    for (let i = 0; i < audioData.length; i++) {
+      audioArray[i] = audioData.charCodeAt(i);
+    }
+    
+    // 将音频数据添加到缓冲区
+    audioBuffer.push(audioArray);
+    
+    // 如果缓冲区足够大，播放音频
+    if (audioBuffer.length >= 5) { // 每5个块播放一次
+      playAudioBuffer();
+    }
+  } catch (error) {
+    console.error('处理音频数据失败:', error);
+  }
+}
+
+// 播放音频缓冲区
+function playAudioBuffer() {
+  if (audioBuffer.length === 0) return;
+  
+  try {
+    const context = initAudioContext();
+    
+    // 合并所有音频数据
+    const totalLength = audioBuffer.reduce((sum, chunk) => sum + chunk.length, 0);
+    const combinedBuffer = new Uint8Array(totalLength);
+    let offset = 0;
+    
+    for (const chunk of audioBuffer) {
+      combinedBuffer.set(chunk, offset);
+      offset += chunk.length;
+    }
+    
+    // 清空缓冲区
+    audioBuffer = [];
+    
+    // 将 PCM 数据转换为 AudioBuffer
+    const audioBufferObj = context.createBuffer(1, combinedBuffer.length / 2, 24000); // 24kHz 采样率
+    const channelData = audioBufferObj.getChannelData(0);
+    
+    // 将 16-bit PCM 数据转换为浮点数
+    for (let i = 0; i < combinedBuffer.length; i += 2) {
+      const sample = (combinedBuffer[i] | (combinedBuffer[i + 1] << 8));
+      channelData[i / 2] = sample < 32768 ? sample / 32768 : (sample - 65536) / 32768;
+    }
+    
+    // 播放音频
+    const source = context.createBufferSource();
+    source.buffer = audioBufferObj;
+    source.connect(context.destination);
+    source.start();
+    
+  } catch (error) {
+    console.error('播放音频失败:', error);
+  }
+}
+
+// 播放完整的音频响应
+function playCompleteAudio(audioDataBase64) {
+  try {
+    const context = initAudioContext();
+    
+    // 解码 base64 音频数据
+    const audioData = atob(audioDataBase64);
+    const audioArray = new Uint8Array(audioData.length);
+    for (let i = 0; i < audioData.length; i++) {
+      audioArray[i] = audioData.charCodeAt(i);
+    }
+    
+    // 将 PCM 数据转换为 AudioBuffer
+    const audioBufferObj = context.createBuffer(1, audioArray.length / 2, 24000);
+    const channelData = audioBufferObj.getChannelData(0);
+    
+    // 将 16-bit PCM 数据转换为浮点数
+    for (let i = 0; i < audioArray.length; i += 2) {
+      const sample = (audioArray[i] | (audioArray[i + 1] << 8));
+      channelData[i / 2] = sample < 32768 ? sample / 32768 : (sample - 65536) / 32768;
+    }
+    
+    // 播放音频
+    const source = context.createBufferSource();
+    source.buffer = audioBufferObj;
+    source.connect(context.destination);
+    source.start();
+    
+  } catch (error) {
+    console.error('播放完整音频失败:', error);
+  }
 }
