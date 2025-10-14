@@ -8,6 +8,8 @@
 
 #feed {
   padding: var(--container-paddding) var(--half-container-padding);
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
 
   pre {
     display: grid;
@@ -19,6 +21,18 @@
   }
 }
 
+/* 右侧边栏优化 */
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#chat {
+  margin-top: auto;
+  padding: var(--half-container-padding);
+}
+
 .message {
   padding: var(--half-container-padding) 0px;
 }
@@ -27,9 +41,78 @@
   resize: vertical;
   min-height: 45px;
   padding: var(--half-container-padding);
+  border-radius: 6px;
+  border: 1px solid var(--vscode-input-border);
+  background-color: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
 
   &[disabled] {
     color: var(--vscode-disabledForeground);
     background: transparent;
   }
+}
+
+/* 添加按钮样式 */
+button[type="submit"] {
+  background-color: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+
+button[type="submit"]:hover {
+  background-color: var(--vscode-button-hoverBackground);
+}
+
+button[type="submit"]:disabled {
+  background-color: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  cursor: not-allowed;
+}
+
+/* 清空按钮样式 */
+#clear-chat {
+  background-color: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+
+#clear-chat:hover {
+  background-color: var(--vscode-button-secondaryHoverBackground);
+}
+
+/* 添加选择框样式 */
+select {
+  background-color: var(--vscode-dropdown-background);
+  color: var(--vscode-dropdown-foreground);
+  border: 1px solid var(--vscode-dropdown-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  margin-left: 8px;
+}
+
+/* 添加消息样式 */
+.message__user {
+  background-color: var(--vscode-input-background);
+  border-left: 3px solid var(--vscode-button-background);
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 0 6px 6px 0;
+}
+
+.message__assistant {
+  background-color: var(--vscode-editor-background);
+  border-left: 3px solid var(--vscode-textLink-foreground);
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 0 6px 6px 0;
 }
