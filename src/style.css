@@ -5,29 +5,243 @@
 :root {
   --half-container-padding: calc(var(--container-paddding)/2);
   --message-bubble-radius: 12px;
-  --message-spacing: 12px;
-  --avatar-size: 32px;
-  --bubble-padding: 12px 16px;
+  --message-spacing: 8px;
+  --avatar-size: 28px;
+  --bubble-padding: 10px 14px;
+  --sidebar-width: 100%;
+  --header-height: 40px;
+  --footer-height: 60px;
+  --collapsible-transition: all 0.3s ease;
+}
+
+/* 主容器布局 */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+}
+
+/* 头部控制区域 */
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px var(--half-container-padding);
+  border-bottom: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-panel-background);
+  min-height: var(--header-height);
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 状态指示器 */
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vscode-charts-green);
+}
+
+.status-dot.connecting {
+  background: var(--vscode-charts-yellow);
+  animation: pulse 1.5s infinite;
+}
+
+.status-dot.error {
+  background: var(--vscode-charts-red);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* 可折叠区域 */
+.collapsible-section {
+  border-bottom: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-panel-background);
+}
+
+.collapsible-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px var(--half-container-padding);
+  cursor: pointer;
+  user-select: none;
+  transition: var(--collapsible-transition);
+}
+
+.collapsible-header:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.collapsible-title {
+  font-size: 0.9em;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.collapsible-icon {
+  transition: var(--collapsible-transition);
+  font-size: 0.8em;
+}
+
+.collapsible-section.collapsed .collapsible-icon {
+  transform: rotate(-90deg);
+}
+
+.collapsible-content {
+  max-height: 200px;
+  overflow: hidden;
+  transition: var(--collapsible-transition);
+}
+
+.collapsible-section.collapsed .collapsible-content {
+  max-height: 0;
+  padding: 0;
+}
+
+.collapsible-content-inner {
+  padding: 8px var(--half-container-padding);
 }
 
 /* 聊天容器 */
 #feed {
-  padding: var(--container-paddding) var(--half-container-padding);
+  flex: 1;
+  padding: var(--half-container-padding);
   display: flex;
   flex-direction: column;
   gap: var(--message-spacing);
-  max-height: 70vh;
   overflow-y: auto;
   scroll-behavior: smooth;
+  min-height: 0;
+}
+
+/* 消息分组 */
+.message-group {
+  margin: 12px 0;
+}
+
+.message-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px 0;
+  padding: 4px 8px;
+  font-size: 0.75em;
+  color: var(--vscode-descriptionForeground);
+  background: var(--vscode-panel-background);
+  border-radius: 4px;
+  border-left: 3px solid var(--vscode-focusBorder);
+}
+
+.message-group-title {
+  font-weight: 500;
+}
+
+.message-group-count {
+  opacity: 0.7;
 }
 
 /* 消息容器 */
 .message {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 4px 0;
+  gap: 6px;
+  margin: 2px 0;
   animation: messageSlideIn 0.3s ease-out;
+  position: relative;
+  padding: 4px 0;
+}
+
+.message:hover .message-actions {
+  opacity: 1;
+}
+
+/* 消息操作按钮 */
+.message-actions {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  background: var(--vscode-panel-background);
+  border-radius: 4px;
+  padding: 2px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.message-action {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--vscode-foreground);
+  cursor: pointer;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  transition: background-color 0.2s ease;
+}
+
+.message-action:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.message-action:active {
+  background: var(--vscode-list-activeSelectionBackground);
+}
+
+/* 紧凑模式下的消息样式 */
+.message.compact {
+  margin: 1px 0;
+}
+
+.message.compact .message__avatar {
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+}
+
+.message.compact .message__bubble {
+  padding: 6px 10px;
+}
+
+.message.compact .message__header {
+  margin-bottom: 2px;
+  font-size: 0.75em;
+}
+
+.message.compact .message__timestamp {
+  font-size: 0.7em;
 }
 
 @keyframes messageSlideIn {
@@ -199,14 +413,26 @@
   }
 }
 
+/* 底部输入区域 */
+.chat-footer {
+  border-top: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-panel-background);
+  padding: 8px var(--half-container-padding);
+  flex-shrink: 0;
+  min-height: var(--footer-height);
+}
+
 /* 输入框样式 */
 #prompt {
   resize: vertical;
-  min-height: 45px;
-  padding: var(--half-container-padding);
-  border-radius: 8px;
+  min-height: 36px;
+  max-height: 120px;
+  padding: 8px 12px;
+  border-radius: 6px;
   border: 1px solid var(--vscode-input-border);
   transition: border-color 0.2s ease;
+  font-size: 0.9em;
+  line-height: 1.4;
 
   &[disabled] {
     color: var(--vscode-disabledForeground);
@@ -222,10 +448,12 @@
 
 /* 发送按钮样式 */
 #chat button[type="submit"] {
-  border-radius: 8px;
+  border-radius: 6px;
   font-weight: 500;
   transition: all 0.2s ease;
-  margin-top: 8px;
+  margin-top: 6px;
+  padding: 8px 16px;
+  font-size: 0.9em;
 }
 
 #chat button[type="submit"]:hover:not([disabled]) {
@@ -235,12 +463,61 @@
 
 /* 模型选择器样式 */
 #models {
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid var(--vscode-input-border);
-  margin-top: 8px;
-  padding: 8px 12px;
+  padding: 6px 10px;
   background: var(--vscode-input-background);
   color: var(--vscode-input-foreground);
+  font-size: 0.85em;
+  margin-bottom: 6px;
+}
+
+/* 紧凑模式切换 */
+.compact-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8em;
+  color: var(--vscode-descriptionForeground);
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.compact-toggle:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.compact-toggle input[type="checkbox"] {
+  margin: 0;
+  width: auto;
+}
+
+/* 响应式设计 */
+@media (max-height: 600px) {
+  :root {
+    --message-spacing: 4px;
+    --avatar-size: 24px;
+    --bubble-padding: 8px 12px;
+  }
+  
+  .message-group-header {
+    margin: 4px 0 2px 0;
+    padding: 2px 6px;
+    font-size: 0.7em;
+  }
+  
+  .chat-header {
+    padding: 4px var(--half-container-padding);
+    min-height: 32px;
+  }
+  
+  .chat-footer {
+    padding: 6px var(--half-container-padding);
+    min-height: 50px;
+  }
 }
 
 /* 滚动条样式 */
