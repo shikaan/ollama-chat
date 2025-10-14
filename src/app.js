@@ -1,13 +1,12 @@
 const LOCAL_OLLAMA = 'http://127.0.0.1:11434';
 const HISTORY_LENGTH = 100;
-// prevent overdrawing while streaming the content - 优化节流时间
-const throttledDrawFeed = throttle(drawFeed, 150); 
+// prevent overdrawing while streaming the content - 修复闪烁问题
+const throttledDrawFeed = throttle(drawFeed, 200); 
 
 const state = {
   model: null,
   models: [],
   messages: [],
-  compactMode: false,
   connectionStatus: 'connecting',
   isStreaming: false,
   animationFrameId: null
@@ -29,15 +28,43 @@ window.addEventListener('DOMContentLoaded', () => {
   $prompt = document.getElementById('prompt');
   $submit = $chat.querySelector('[type="submit"]');
   $models = document.getElementById('models');
-  $compactMode = document.getElementById('compact-mode');
   $connectionStatus = document.getElementById('connection-status');
   $statusText = document.getElementById('status-text');
 
-  // Submit with Ctrl/Cmd+Enter
+  // 键盘快捷键支持
   $body.addEventListener('keydown', (event) => {
+    // Ctrl/Cmd+Enter 发送消息
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       void submit();
+    }
+    
+    // Escape 清空输入框
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      $prompt.value = '';
+      $prompt.focus();
+    }
+    
+    // Ctrl/Cmd+K 聚焦输入框
+    if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      $prompt.focus();
+    }
+    
+    // Ctrl/Cmd+L 清空聊天记录
+    if (event.key === 'l' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      if (confirm('确定要清空所有聊天记录吗？')) {
+        state.messages = [];
+        drawFeed();
+      }
+    }
+    
+    // Ctrl/Cmd+M 切换模型选择器
+    if (event.key === 'm' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      toggleCollapsible('model-section');
     }
   })
 
@@ -48,13 +75,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
   $models.addEventListener('change', (e) => {
     state.model = e.target.value;
-  })
-
-  // 紧凑模式切换
-  $compactMode.addEventListener('change', (e) => {
-    state.compactMode = e.target.checked;
-    $body.classList.toggle('compact-mode', state.compactMode);
-    drawFeed();
   })
 
   getModels();
@@ -134,10 +154,6 @@ function createMessageElement(message) {
   const $message = document.createElement('div');
   $message.classList.add("message");
   $message.classList.add(message.role == "user" ? "message__user" : "message__assistant");
-  
-  if (state.compactMode) {
-    $message.classList.add('compact');
-  }
   
   // 如果是正在流式输入的消息，添加streaming标记
   if (state.isStreaming && message.role === 'assistant' && message === state.messages[state.messages.length - 1]) {
@@ -238,6 +254,11 @@ function optimizedDrawFeed() {
     drawFeed();
     state.animationFrameId = null;
   });
+}
+
+// 稳定的更新函数，用于流式输入
+function stableUpdate() {
+  throttledDrawFeed();
 }
 
 // 显示打字指示器
@@ -442,8 +463,8 @@ async function submit() {
 
       const chunk = JSON.parse(new TextDecoder('utf-8').decode(value));
       responseMessage.content += chunk.message.content;
-      // 使用优化的更新函数，减少重绘频率
-      optimizedDrawFeed();
+      // 使用稳定的更新机制，减少闪烁
+      stableUpdate();
     }
     
     // 流式输入完成

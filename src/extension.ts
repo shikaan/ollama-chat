@@ -52,29 +52,25 @@ class OllamaChatProvider implements vscode.WebviewViewProvider {
 				<title>Ollama Chat</title>
 			</head>
 			<body>
-				<!-- 头部控制区域 -->
+				<!-- 头部控制区域 - 极简版本 -->
 				<div class="chat-header">
 					<div class="header-left">
-						<span style="font-weight: 600;">🤖 Ollama Chat</span>
+						<span style="font-weight: 500; font-size: 0.9em;">🤖 Chat</span>
 					</div>
 					<div class="header-right">
 						<div class="status-indicator">
 							<div class="status-dot" id="connection-status"></div>
-							<span id="status-text">连接中...</span>
-						</div>
-						<div class="compact-toggle">
-							<input type="checkbox" id="compact-mode" />
-							<label for="compact-mode">紧凑模式</label>
+							<span id="status-text">连接中</span>
 						</div>
 					</div>
 				</div>
 
-				<!-- 可折叠的模型选择区域 -->
+				<!-- 可折叠的模型选择区域 - 极简版本 -->
 				<div class="collapsible-section" id="model-section">
 					<div class="collapsible-header" onclick="toggleCollapsible('model-section')">
 						<div class="collapsible-title">
 							<span>⚙️</span>
-							<span>模型设置</span>
+							<span>模型</span>
 						</div>
 						<div class="collapsible-icon">▼</div>
 					</div>
@@ -87,28 +83,25 @@ class OllamaChatProvider implements vscode.WebviewViewProvider {
 					</div>
 				</div>
 
-				<!-- 聊天消息区域 -->
+				<!-- 聊天消息区域 - 极简版本 -->
 				<section id="feed">
 					<div class="message-group">
 						<div class="message-group-header">
-							<span class="message-group-title">📅 今天</span>
-							<span class="message-group-count">1 条消息</span>
+							<span class="message-group-title">今天</span>
+							<span class="message-group-count">1</span>
 						</div>
 						<div class="message message__assistant">
 							<div class="message__avatar">🤖</div>
 							<div class="message__bubble">
 								<div class="message__header">
-									<span>Assistant <i>(欢迎使用)</i></span>
+									<span>Assistant</span>
 									<span class="message__timestamp">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
 								</div>
 								<div class="message__content">
-									<h3>Hello human! 🤖</h3>
-									<p>I am your privacy-friendly assistant ready to answer all your coding questions! 🙋</p>
-									<p>I rely on Ollama and therefore all the data of our exchanges will stay private 🔐</p>
-									<p>How cool is that?</p>
+									<p>Hello! I'm your privacy-friendly assistant. How can I help you today?</p>
 								</div>
 								<div class="message-actions">
-									<button class="message-action" title="复制消息" onclick="copyMessage(this)">📋</button>
+									<button class="message-action" title="复制" onclick="copyMessage(this)">📋</button>
 									<button class="message-action" title="重新生成" onclick="regenerateMessage(this)">🔄</button>
 								</div>
 							</div>
@@ -116,10 +109,10 @@ class OllamaChatProvider implements vscode.WebviewViewProvider {
 					</div>
 				</section>
 				
-				<!-- 底部输入区域 -->
+				<!-- 底部输入区域 - 极简版本 -->
 				<div class="chat-footer">
 					<form id="chat">
-						<textarea placeholder="输入你的消息..." id="prompt" name="prompt"></textarea>
+						<textarea placeholder="输入消息..." id="prompt" name="prompt"></textarea>
 						<button type="submit">发送</button>
 					</form>
 				</div>
