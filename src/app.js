@@ -55,6 +55,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // 服务选择器事件
   $service.addEventListener('change', (e) => {
     state.currentService = e.target.value;
+    updateServiceInfo();
     getModels();
   })
 
@@ -65,6 +66,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // 初始化
   state.currentService = 'ollama';
+  updateServiceInfo();
   getModels();
 })
 
@@ -145,12 +147,99 @@ function clearChat() {
     drawFeed();
     // 重新显示欢迎消息
     $feed.innerHTML = `
-      <h3>你好，开发者！👋</h3>
-      <p>我是你的本地 AI 编程助手，随时准备回答你的编程问题！💻</p>
-      <p>我基于 Ollama 运行，所有对话数据都保留在你的本地，完全私密安全！🔒</p>
-      <p>开始我们的编程之旅吧！🚀</p>
+      <h3>🤖 AI 编程助手</h3>
+      <p>我是你的智能编程伙伴，支持文本对话和音频生成！</p>
+      <div id="service-info" style="display: none; background: var(--vscode-input-background); padding: 12px; border-radius: 6px; margin: 8px 0;">
+        <h4>🎯 服务说明</h4>
+        <div id="ollama-info">
+          <p><strong>Ollama:</strong> 本地文本对话，快速响应</p>
+        </div>
+        <div id="llmstudio-info" style="display: none;">
+          <p><strong>Higgs Audio:</strong> 音频生成模型，支持：</p>
+          <ul style="margin: 8px 0; padding-left: 20px;">
+            <li>🎵 文本转语音 (TTS)</li>
+            <li>🎤 语音克隆</li>
+            <li>👥 多说话人对话</li>
+            <li>🧠 智能语音选择</li>
+          </ul>
+          <p style="color: var(--vscode-textLink-foreground); font-size: 12px;">
+            💡 提示：需要先启动 Higgs Audio 服务器才能使用
+          </p>
+        </div>
+      </div>
     `;
+    updateServiceInfo();
   }
+}
+
+// 更新服务信息显示
+function updateServiceInfo() {
+  const serviceInfo = document.getElementById('service-info');
+  const ollamaInfo = document.getElementById('ollama-info');
+  const llmstudioInfo = document.getElementById('llmstudio-info');
+  
+  if (serviceInfo) {
+    serviceInfo.style.display = 'block';
+    
+    if (state.currentService === 'ollama') {
+      if (ollamaInfo) ollamaInfo.style.display = 'block';
+      if (llmstudioInfo) llmstudioInfo.style.display = 'none';
+    } else if (state.currentService === 'llmstudio') {
+      if (ollamaInfo) ollamaInfo.style.display = 'none';
+      if (llmstudioInfo) llmstudioInfo.style.display = 'block';
+      
+      // 检查 Higgs Audio 服务状态
+      checkHiggsAudioStatus();
+    }
+  }
+}
+
+// 检查 Higgs Audio 服务状态
+async function checkHiggsAudioStatus() {
+  try {
+    const response = await fetch(state.config.llmStudioUrl + '/v1/models', {
+      method: 'GET',
+      timeout: 3000
+    });
+    
+    if (response.ok) {
+      updateServiceStatus('llmstudio', 'connected', '✅ 服务已连接');
+    } else {
+      updateServiceStatus('llmstudio', 'error', '❌ 服务连接失败');
+    }
+  } catch (error) {
+    updateServiceStatus('llmstudio', 'error', '❌ 服务未启动');
+  }
+}
+
+// 更新服务状态显示
+function updateServiceStatus(service, status, message) {
+  const serviceInfo = document.getElementById('service-info');
+  if (!serviceInfo) return;
+  
+  // 移除现有的状态指示器
+  const existingStatus = serviceInfo.querySelector('.service-status');
+  if (existingStatus) {
+    existingStatus.remove();
+  }
+  
+  // 添加新的状态指示器
+  const statusDiv = document.createElement('div');
+  statusDiv.className = 'service-status';
+  statusDiv.style.cssText = `
+    margin-top: 8px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    ${status === 'connected' ? 
+      'background: var(--vscode-testing-iconPassed); color: var(--vscode-editor-foreground);' :
+      'background: var(--vscode-testing-iconFailed); color: var(--vscode-editor-foreground);'
+    }
+  `;
+  statusDiv.textContent = message;
+  
+  serviceInfo.appendChild(statusDiv);
 }
 
 // Starts/stops the loading state

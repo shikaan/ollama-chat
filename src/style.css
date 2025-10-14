@@ -8,6 +8,8 @@
 
 #feed {
   padding: var(--container-paddding) var(--half-container-padding);
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
 
   pre {
     display: grid;
@@ -17,6 +19,18 @@
       padding: var(--half-container-padding) var(--container-paddding); 
     }
   }
+}
+
+/* 右侧边栏优化 */
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#chat {
+  margin-top: auto;
+  padding: var(--half-container-padding);
 }
 
 .message {

@@ -26,6 +26,13 @@
 					"id": "ollama-chat.chat",
 					"name": "Ollama Chat"
 				}
+			],
+			"secondarySideBar": [
+				{
+					"type": "webview",
+					"id": "ollama-chat.chat-panel",
+					"name": "AI Chat Assistant"
+				}
 			]
 		},
 		"configuration": {
