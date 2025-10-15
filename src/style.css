@@ -4,14 +4,18 @@
 
 :root {
   --half-container-padding: calc(var(--container-paddding)/2);
-  --message-bubble-radius: 6px;
-  --message-spacing: 4px;
-  --avatar-size: 24px;
-  --bubble-padding: 8px 12px;
+  --message-bubble-radius: 12px;
+  --message-spacing: 8px;
+  --avatar-size: 28px;
+  --bubble-padding: 12px 16px;
   --sidebar-width: 100%;
   --header-height: 32px;
   --footer-height: 50px;
   --collapsible-transition: all 0.2s ease;
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.15);
+  --card-border-radius: 16px;
+  --group-card-radius: 20px;
 }
 
 /* 主容器布局 */
@@ -123,34 +127,46 @@ body {
   padding: 4px var(--half-container-padding);
 }
 
-/* 聊天容器 */
+/* 聊天容器 - 卡片布局 */
 #feed {
   flex: 1;
-  padding: var(--half-container-padding);
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: var(--message-spacing);
+  gap: 0;
   overflow-y: auto;
   scroll-behavior: smooth;
   min-height: 0;
+  background: var(--vscode-editor-background);
 }
 
-/* 消息分组 - 极简版本 */
+/* 消息分组 - 卡片样式 */
 .message-group {
-  margin: 6px 0;
+  margin: 12px 0;
+  background: var(--vscode-panel-background);
+  border-radius: var(--group-card-radius);
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--vscode-panel-border);
+  overflow: hidden;
+  transition: var(--collapsible-transition);
+}
+
+.message-group:hover {
+  box-shadow: var(--card-shadow-hover);
+  transform: translateY(-1px);
 }
 
 .message-group-header {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin: 4px 0 2px 0;
-  padding: 2px 6px;
-  font-size: 0.7em;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 0.8em;
   color: var(--vscode-descriptionForeground);
-  background: transparent;
-  border-radius: 2px;
-  border-left: 2px solid var(--vscode-focusBorder);
+  background: var(--vscode-list-hoverBackground);
+  border-bottom: 1px solid var(--vscode-panel-border);
+  border-radius: var(--group-card-radius) var(--group-card-radius) 0 0;
 }
 
 .message-group-title {
@@ -161,51 +177,64 @@ body {
   opacity: 0.7;
 }
 
-/* 消息容器 - 极简版本 */
+/* 消息容器 - 卡片样式 */
 .message {
   display: flex;
   align-items: flex-start;
-  gap: 4px;
-  margin: 1px 0;
+  gap: 12px;
+  margin: 8px 16px;
   position: relative;
-  padding: 2px 0;
+  padding: 16px;
+  background: var(--vscode-input-background);
+  border-radius: var(--card-border-radius);
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--vscode-input-border);
+  transition: var(--collapsible-transition);
+}
+
+.message:hover {
+  box-shadow: var(--card-shadow-hover);
+  transform: translateY(-2px);
 }
 
 .message:hover .message-actions {
   opacity: 1;
 }
 
-/* 消息操作按钮 - 极简版本 */
+/* 消息操作按钮 - 卡片样式 */
 .message-actions {
   position: absolute;
-  top: 2px;
-  right: 4px;
+  top: 8px;
+  right: 8px;
   display: flex;
-  gap: 2px;
+  gap: 4px;
   opacity: 0;
-  transition: opacity 0.1s ease;
+  transition: opacity 0.2s ease;
   background: var(--vscode-panel-background);
-  border-radius: 2px;
-  padding: 1px;
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--vscode-panel-border);
 }
 
 .message-action {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border: none;
   background: transparent;
   color: var(--vscode-foreground);
   cursor: pointer;
-  border-radius: 2px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  transition: background-color 0.1s ease;
+  font-size: 12px;
+  transition: all 0.2s ease;
 }
 
 .message-action:hover {
   background: var(--vscode-list-hoverBackground);
+  transform: scale(1.1);
 }
 
 /* 紧凑模式下的消息样式 */
@@ -243,51 +272,46 @@ body {
   }
 }
 
-/* 用户消息（右对齐） - 极简版本 */
+/* 用户消息（右对齐） - 卡片样式 */
 .message__user {
   flex-direction: row-reverse;
-}
-
-.message__user .message__bubble {
   background: var(--vscode-button-background);
   color: var(--vscode-button-foreground);
-  border-radius: var(--message-bubble-radius);
-  max-width: 80%;
-  margin-left: auto;
+  border-color: var(--vscode-button-border);
 }
 
-/* AI消息（左对齐） - 极简版本 */
-.message__assistant .message__bubble {
+/* AI消息（左对齐） - 卡片样式 */
+.message__assistant {
   background: var(--vscode-input-background);
   color: var(--vscode-input-foreground);
-  border: 1px solid var(--vscode-input-border);
-  border-radius: var(--message-bubble-radius);
-  max-width: 85%;
+  border-color: var(--vscode-input-border);
 }
 
-/* 消息气泡 - 极简版本 */
+/* 消息气泡 - 卡片样式（现在整个消息就是气泡） */
 .message__bubble {
-  padding: var(--bubble-padding);
+  padding: 0;
   position: relative;
   word-wrap: break-word;
-  line-height: 1.3;
+  line-height: 1.4;
+  flex: 1;
 }
 
-/* 消息头部（标题和时间戳） - 极简版本 */
+/* 消息头部（标题和时间戳） - 卡片样式 */
 .message__header {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-bottom: 2px;
-  font-size: 0.75em;
-  opacity: 0.7;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.8em;
+  opacity: 0.8;
+  font-weight: 500;
 }
 
 .message__user .message__header {
   justify-content: flex-end;
 }
 
-/* 头像 - 极简版本 */
+/* 头像 - 卡片样式 */
 .message__avatar {
   width: var(--avatar-size);
   height: var(--avatar-size);
@@ -295,26 +319,33 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 14px;
   flex-shrink: 0;
+  box-shadow: var(--card-shadow);
+  border: 2px solid var(--vscode-panel-border);
 }
 
 .message__user .message__avatar {
   background: var(--vscode-button-background);
   color: var(--vscode-button-foreground);
+  border-color: var(--vscode-button-border);
 }
 
 .message__assistant .message__avatar {
   background: var(--vscode-input-background);
   color: var(--vscode-input-foreground);
-  border: 1px solid var(--vscode-input-border);
+  border-color: var(--vscode-input-border);
 }
 
-/* 时间戳 - 极简版本 */
+/* 时间戳 - 卡片样式 */
 .message__timestamp {
-  font-size: 0.7em;
-  opacity: 0.5;
+  font-size: 0.75em;
+  opacity: 0.6;
   white-space: nowrap;
+  background: var(--vscode-panel-background);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--vscode-panel-border);
 }
 
 /* 消息内容 */
@@ -410,10 +441,10 @@ body {
   }
 }
 
-/* 流式输入时的消息样式 - 修复颜色变化问题 */
-.message.streaming .message__bubble {
-  background: var(--vscode-input-background);
-  border: 1px solid var(--vscode-focusBorder);
+/* 流式输入时的消息样式 - 卡片样式 */
+.message.streaming {
+  border: 2px solid var(--vscode-focusBorder);
+  box-shadow: var(--card-shadow-hover);
   will-change: transform;
   transform: translateZ(0); /* 硬件加速 */
 }
